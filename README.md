@@ -518,14 +518,14 @@ ccswitch/
 ```
 
 Each provider is a pool of the same ports -- an account store, a credentials swapper, usage and token
-clients, and a session probe -- and the commands that span providers (`list`, `status`, `threshold` and the
-monitor) take one pool per provider, while the others act on the pool of one.
+clients, and a session probe -- and the commands that span providers (`list`, `status`, `unpin`,
+`threshold` and the monitor) take one pool per provider, while the others act on the pool of one.
 
-Anything the operating system does differently lives in a `_unix.go` / `_darwin.go` / `_windows.go`
-pair: process detachment and liveness in `services`, the credentials swapper and session detection
-in `repositories` (credentials file versus login keychain; `/proc` scan, process table, or ToolHelp32
-snapshot), and the choice between them in `controllers`, together with switching a Windows console into
-virtual terminal mode so it renders colors. Codex's `auth.json` is the same file on every platform.
+Anything the operating system does differently sits behind `//go:build` constraints: process
+detachment and liveness in `services`, the macOS- and Windows-only credentials swapper and session
+probes in `repositories` (login keychain; process table or ToolHelp32 snapshot, beside the portable
+credentials file and `/proc` scan), and the choice between them in `controllers`, together with
+switching a Windows console into virtual terminal mode so it renders colors. Codex's `auth.json` is the same file on every platform.
 Everything else is portable.
 
 ## Development

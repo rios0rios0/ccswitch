@@ -77,7 +77,7 @@ them before the generic ones.
 - **Match accounts by identity, never by refresh token.** The server rotates the refresh token on every refresh, so `OAuthCredentials.SameAccountAs` is a positive signal only — a false result does not mean "different account". Resolution goes through `Store.MatchAccount` (`accountUuid`/`email` first, refresh token only as a last resort). Getting this wrong pins the store to a rotated-away token and makes `ensure` clobber good credentials. **Critical.**
 - **The macOS keychain write is a read-modify-write.** The `Claude Code-credentials` generic-password item holds `claudeAiOauth` *and* `mcpOAuth`. Merge into the stored document, refuse to write when it cannot be read or parsed, and read it back to confirm. Only `ErrKeychainItemNotFound` (exit status 44) means absence — treating any failed read as absence erases every authenticated MCP server's tokens. **Critical.**
 - **`security -i` truncates command lines over `securityStdinLimit` (4032)**, which is why larger payloads go through argv. A change that routes a large payload back through stdin silently corrupts the keychain item.
-- **Six targets ship, so platform code must compile for all of them.** OS-specific code belongs in `_unix.go` / `_darwin.go` / `_windows.go` pairs; nothing else branches on the OS. `make cross-compile` type-checks linux/darwin/windows × amd64/arm64 and the per-PR workflow runs the same matrix. `make lint` only covers the host, so a change to platform code needs `GOOS=darwin` and `GOOS=windows` runs too. Skipping this is how `Setsid` reached delivery and left every release up to `0.2.2` with no binaries.
+- **Six targets ship, so platform code must compile for all of them.** OS-specific code sits behind `//go:build` constraints (`_unix.go` / `_darwin.go` / `_windows.go` / `_other.go` files, or adapter files built for one OS); nothing else branches on the OS. `make cross-compile` type-checks linux/darwin/windows × amd64/arm64 and the per-PR workflow runs the same matrix. `make lint` only covers the host, so a change to platform code needs `GOOS=darwin` and `GOOS=windows` runs too. A compile error on any one target (such as `Setsid` on Windows) fails the whole release.
 - **All persistence is atomic and owner-only** — temp file plus rename, mode `0600`. A direct write to the store path, or a wider mode, is a Critical finding.
 - **The Claude desktop app is not a Claude Code session.** Session detection must not count it; check `ProcSessionsRepository`, `PSSessionsRepository`, and `ToolhelpSessionsRepository` stay consistent about what counts.
 - **The passive update check stays off unattended commands.** cliforge counts a day as checked once a background lookup has answered and starts at most five lookups a day, so a check from `ensure` (promised no network), `monitor` (its answered lookup marks the day while the notice only reaches the daemon log) or `completion`/`__complete` (run on every shell start and TAB press) uses them up where nobody reads the notice. A new command the shell integration runs must be added to `checksForUpdates`.
@@ -184,9 +184,9 @@ See [Tests](https://github.com/rios0rios0/guide/wiki/Tests).
 - **BDD blocks are mandatory.** Every test body carries `// given` / `// when` / `// then`
   (`# given` / `# when` / `# then` in Python) delimiting preconditions, the action, and the
   assertions. A test without them is a finding.
-- **Descriptions follow the layer.** Commands: `"should call <listener> when …"`.
-  Controllers: `"should respond <HTTP_STATUS> when …"`. Services and repositories:
-  `"should … when …"`, with at least one success and one failure case per public method.
+- **Descriptions say what should happen.** Subtests are named `"should …"`, adding `"when …"` for
+  the condition (`"should pin the account it switches to so the monitor keeps it"`); services and
+  repositories carry at least one success and one failure case per public method.
 - **Mock libraries are banned** — the category, not just the names: `testify/mock`,
   `golang/mock`, `mockery`, `go-sqlmock`, `httpmock`, `gock`, Mockito, EasyMock, PowerMock,
   `unittest.mock`, `pytest-mock`, `responses`, `requests-mock`, `jest.mock()` module mocking,
@@ -263,7 +263,7 @@ See [Security](https://github.com/rios0rios0/guide/wiki/Security).
 
 A review that raises noise gets ignored. Do not report these:
 
-- The `_unix.go` / `_darwin.go` / `_windows.go` triplication — it is the agreed shape.
+- Per-OS files behind `//go:build` constraints that repeat a function per platform — it is the agreed shape.
 - Generated coverage and report artefacts in the working tree.
 - Anything the guide does not require and this file does not list, unless it is a genuine correctness or security defect — say so plainly and label it a Suggestion.
 

@@ -87,11 +87,11 @@ Clean Architecture with a strict domain / infrastructure split:
   signs the user out of every authenticated MCP server on every rotation.
 - **Exhaustion is decided by the utilization percentage alone.** The endpoint's `severity` is a
   display band, not a ceiling — `critical` from about 95% with `locked_reason` still null — so
-  treating it as exhaustion capped every threshold at the point the warning fires. The only other
+  treating it as exhaustion would cap every threshold at the point the warning fires. The only other
   trigger is a refusal (`Usage.Blocked`, from Codex's `allowed: false`), since requests then fail.
   Nor is Claude's percentage a refusal at the top: readings are whole percentages that stop at 100,
   with `locked_reason` null even once requests are refused, so an account read at 100% may still be
-  served — two accounts gave identical 100% replies on 2026-11-24, one refused and one served.
+  served — two accounts can give identical 100% replies while one is refused and one served.
 - **The threshold comes from the store unless `--threshold` was named.** `ccswitch threshold`
   persists it so the daemon retunes without a restart, which is why `daemonArgs` must not bake
   `--threshold` in unless the caller passed it. Resolve through
@@ -105,13 +105,14 @@ Clean Architecture with a strict domain / infrastructure split:
   `<chatgpt_user_id>__<chatgpt_account_id>` (Codex's `chatgpt_account_user_id`), since workspace
   members share the account id.
 - **Six targets are released, so platform code must compile for all of them.** OS-specific code
-  lives in `_unix.go` / `_darwin.go` / `_windows.go` pairs (`detachAttrs`/`processAlive` in
-  `services`, the session and credentials adapters in `repositories`,
+  sits behind `//go:build` constraints (`detachAttrs`/`processAlive` in `services`; the darwin- and
+  windows-only keychain, `ps` and ToolHelp adapters in `repositories`;
   `newSessionsRepository`/`newCredentialsRepository` and `consoleStyle`, which switches a Windows
-  console into virtual terminal processing for colors, in `controllers`); nothing else branches on the
-  OS. `make cross-compile` type-checks linux/darwin/windows × amd64/arm64 and the workflow runs the
-  same six targets, in one job, on every pull request — skipping it is how `Setsid` (absent on Windows) reached delivery
-  and left every release up to 0.2.2 with zero published binaries. Note that `make lint` only covers
+  console into virtual terminal processing for colors, in `controllers`, including `_other.go`
+  fallbacks); nothing else branches on the OS. `make cross-compile` type-checks
+  linux/darwin/windows × amd64/arm64 and the workflow runs the same six targets, in one job, on every
+  pull request — a compile error on any one target (such as `Setsid`, absent on Windows) fails the
+  whole release. Note that `make lint` only covers
   the host OS, so run it with `GOOS=darwin` / `GOOS=windows` after touching platform-specific code.
   The workflow also runs every test on Windows (`tests > test:windows`); a test of something Windows
   lacks, such as Unix mode bits, goes in a `_unix_test.go` file behind `//go:build !windows`.
@@ -155,8 +156,8 @@ Clean Architecture with a strict domain / infrastructure split:
 - **An account picked by hand stays until it is exhausted.** `use` and `rotate` pin the account they
   install (`RotationState.Pin`); `reconcile` keeps a pinned account active while it has capacity,
   whatever `selectTarget` prefers, and releases the pin once a poll finds it exhausted. Without it,
-  `--prefer-primary` moved every pick back to the primary on the next tick, and the shell wrapper's
-  `ensure` installed it on the next launch. An account picked while it already reads exhausted is
+  `--prefer-primary` would move every pick back to the primary on the next tick, and the shell
+  wrapper's `ensure` would install it on the next launch. An account picked while it already reads exhausted is
   held through that exhaustion, since the pick overrules a reading that cannot tell a served account
   at its limit from a refused one: `Pin` records the marker as `RotationState.PinnedThrough`,
   `reconcile` keeps the pin while `Store.PinHolds` says so — through repeated readings and failed

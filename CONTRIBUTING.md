@@ -41,8 +41,9 @@ development practices, refer to the **[Development Guide](https://github.com/rio
 - Infrastructure adapters (`internal/infrastructure`) implement the ports over the filesystem and HTTP.
 - Unit tests use hand-rolled in-memory doubles (`test/doubles`); no mocking library is used. HTTP
   adapters are tested against a real `httptest.NewServer`.
-- OS-specific code belongs in a `_unix.go` / `_darwin.go` / `_windows.go` pair behind a shared, portable function;
-  nothing else may branch on the operating system. Binaries are released for Linux, macOS, and
+- OS-specific code sits behind `//go:build` constraints (per-OS files such as `_unix.go`,
+  `_darwin.go`, `_windows.go` or `_other.go`, or an adapter built for one OS) behind a shared,
+  portable function; nothing else may branch on the operating system. Binaries are released for Linux, macOS, and
   Windows on amd64 and arm64, and a Windows-only compile error breaks the entire release.
 - Every pull request also runs the whole test suite on Windows. A test of something Windows does
   not have, such as Unix mode bits, goes in a `_unix_test.go` file behind `//go:build !windows`.
