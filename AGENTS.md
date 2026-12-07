@@ -22,6 +22,10 @@ behavior, flags, and shell integration.
   anything platform-specific.
 - `make run` — `go run ./cmd/ccswitch`.
 
+`test`, `lint`, `sast` and `cross-compile` come from makefiles the `Makefile` `-include`s from
+`SCRIPTS_DIR` (default `~/Development/github.com/rios0rios0/pipelines`); without that checkout they
+fail with "No rule to make target".
+
 Run a single test with the standard toolchain, e.g.
 `go test ./internal/domain/entities/ -run TestStoreMatchAccount`.
 
@@ -56,10 +60,12 @@ Clean Architecture; the domain layer must never import infrastructure.
   provider an email names.
 - `internal/infrastructure/services` — `DaemonService` (pidfile + detached self-exec).
 
-Platform differences are isolated in `_unix.go` / `_darwin.go` / `_windows.go` pairs —
-`detachAttrs`/`processAlive` in `services`, the session and credentials adapters in `repositories`,
-and `newSessionsRepository`/`newCredentialsRepository` (which pick one) and `consoleStyle` (which
-switches a Windows console into virtual terminal processing so it renders colors) in `controllers`.
+Platform differences sit behind `//go:build` constraints and nowhere else: `detachAttrs`/
+`processAlive` in `services` (`_unix.go`/`_windows.go`); the darwin- and windows-only adapters in
+`repositories` (`keychain_credentials_repository.go`, `ps_sessions_repository.go`,
+`toolhelp_sessions_repository.go`); and `newSessionsRepository`/`newCredentialsRepository` (which
+pick one) and `consoleStyle` (which switches a Windows console into virtual terminal processing so it
+renders colors) in `controllers` (`_darwin.go`/`_unix.go`/`_windows.go`/`_other.go`).
 Nothing else branches on the OS; keep it that way.
 
 ## Invariants (get these wrong and rotation breaks silently)
@@ -101,15 +107,15 @@ Nothing else branches on the OS; keep it that way.
   every rotation.
 - **Exhaustion is decided by the utilization percentage alone.** The usage endpoint's `severity` is
   a display band, not a ceiling: it reads `critical` from around 95% while `locked_reason` is still
-  null and the account is perfectly usable. Treating it as exhaustion capped every threshold at the
-  point the warning fires, which made a threshold of 99 behave exactly like 90. The one other trigger
+  null and the account is perfectly usable, so treating it as exhaustion would cap every threshold
+  at the point the warning fires. The one other trigger
   is a refusal, not a band: Codex answering `allowed: false` sets `Usage.Blocked`, which exhausts the
   account because its requests fail — a workspace out of credits reaches it with no window full.
   Claude's percentage is no refusal at the top either: the endpoint reports whole percentages and
   stops at 100, and `locked_reason` stays null even once requests are refused, so an account it reads
-  at 100% may still be served. Measured on 2026-11-24: two accounts answered `utilization: 100.0` and
-  `percent: 100` with replies identical but for their reset times, and Claude Code was refused on one
-  and served on the other. Only the CLI ever sees a refusal, which is why a person may overrule the
+  at 100% may still be served: two accounts can answer `utilization: 100.0` and `percent: 100` with
+  replies identical but for their reset times while Claude Code is refused on one and served on the
+  other. Only the CLI ever sees a refusal, which is why a person may overrule the
   reading with a pin (see "An account picked by hand" below).
 - **The threshold in force comes from the store unless `--threshold` was named.** `ccswitch
   threshold` persists it so the monitor — which reloads the store every tick — retunes without a
@@ -127,8 +133,8 @@ Nothing else branches on the OS; keep it that way.
   account id alone would match two people's seats to one enrolled account.
 - **Six targets are released, so platform code must compile for all of them.** `make cross-compile`
   type-checks linux/darwin/windows × amd64/arm64, and the workflow runs the same six targets, in one
-  job, on every pull request. Skipping it is how `Setsid` — which does not exist on Windows — reached delivery and
-  left every release up to 0.2.2 with zero published binaries. The workflow also runs the whole test
+  job, on every pull request; delivery builds all six, so a compile error on any one target (such as
+  `Setsid`, which does not exist on Windows) publishes no binaries at all. The workflow also runs the whole test
   suite on Windows (`tests > test:windows`), so a test asserting something Windows does not have,
   such as Unix mode bits, belongs in a `_unix_test.go` file behind `//go:build !windows`.
 - **On macOS the keychain is the only credential store that matters, and writing it is a
@@ -219,14 +225,14 @@ Nothing else branches on the OS; keep it that way.
 - **An account picked by hand stays until it is exhausted.** `use` and `rotate` pin the account they
   install (`RotationState.Pin`), and `reconcile` keeps a pinned account active while it has capacity,
   whatever `selectTarget` would prefer; once a poll finds it exhausted, the pin is released and the
-  policy picks the next account as it would have. Without the pin, `--prefer-primary` moved every pick
-  back to the primary on the next tick — recorded for the next launch while a session ran, which the
-  shell wrapper's `ensure` then installed — so `ccswitch use` lasted one poll. An account picked while
+  policy picks the next account as it would have. Without the pin, `--prefer-primary` would move every
+  pick back to the primary on the next tick (recorded for the next launch while a session runs, then
+  installed by the shell wrapper's `ensure`), so `ccswitch use` would last one poll. An account picked while
   it already reads exhausted is held through that exhaustion instead: the pick overrules a reading
   that cannot tell a served account at its limit from a refused one (see "Exhaustion is decided"
-  above), and the polls until it ends can only repeat it — releasing it on the next one made a person
-  pick an account Claude Code still served again every five minutes, and a failed poll (a 429 leaves
-  the marker as it was) released it on no reading at all. `Pin` records the marker's time as
+  above), and the polls until it ends can only repeat it; releasing it on the next poll would make a
+  person re-pick an account Claude Code still serves every five minutes, and a failed poll (a 429
+  leaves the marker as it was) would release it on no reading at all. `Pin` records the marker's time as
   `RotationState.PinnedThrough`; `reconcile` keeps the pin while `Store.PinHolds` says so, which
   ends when that time passes or a poll finds the account back under the threshold (`ClearExhausted`
   drops the hold), and from then on it is an ordinary pin, released by the next exhaustion. A refusal

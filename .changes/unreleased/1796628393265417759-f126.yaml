@@ -1,0 +1,3 @@
+kind: 'Changed'
+body: 'refreshed `AGENTS.md`, `.github/copilot-instructions.md`, the code-review skill, `README.md` and `CONTRIBUTING.md` to describe the `//go:build` layout of platform code, restated incident history as present-tense rules, noted that the shared `make` targets come from `SCRIPTS_DIR`, and aligned the skill''s test-naming rule with the tests'
+time: '2026-12-07T07:26:33.265316612Z'
