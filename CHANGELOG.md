@@ -22,6 +22,13 @@ Exceptions are acceptable depending on the circumstances (critical bug fixes tha
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-09
+
+### Changed
+
+- refreshed `AGENTS.md`, `.github/copilot-instructions.md`, the code-review skill, `README.md` and `CONTRIBUTING.md` to describe the `//go:build` layout of platform code, restated incident history as present-tense rules, noted that the shared `make` targets come from `SCRIPTS_DIR`, and aligned the skill's test-naming rule with the tests
+- updated the shared ignore rules of `rios0rios0/pipelines` in `.gitignore`
+
 ## [0.10.2] - 2026-11-25
 
 ### Changed
