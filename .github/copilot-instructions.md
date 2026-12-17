@@ -37,7 +37,8 @@ Clean Architecture with a strict domain / infrastructure split:
   table), `ToolhelpSessionsRepository` (walks a Windows ToolHelp32 snapshot for `claude.exe` or
   `codex.exe`),
   `CliforgeSelfUpdateRepository` (checks for and installs GitHub releases through the shared
-  `cliforge` library).
+  `cliforge` library, verifying each release's checksums and build provenance before installing
+  it: `selfUpdateAttestation`, `CCSWITCH_ATTESTATION`).
 - `internal/infrastructure/controllers` — cobra wiring (`NewRootCommand`), including the root's
   `--verbose`/`--version`/`--provider` flags, the passive update check its `PersistentPreRun` runs,
   the per-provider pools `newDeps` builds, and the resolution of the provider an email names

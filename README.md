@@ -23,7 +23,7 @@
 - **Session-safe**: never rewrites a provider's credentials while its CLI (`claude` or `codex`) is running; the switch is applied on the next launch.
 - **Cross-platform**: Linux, macOS, and Windows, on amd64 and arm64.
 - **Seamless shell integration**: an optional shell wrapper (a few lines shown below) keeps the daemon alive and ensures each `claude` and `codex` launch uses the current account.
-- **Self-updating**: `ccswitch self-update` installs the latest release in place, and the commands you run by hand tell you, at most once a day, when a newer release is out.
+- **Self-updating**: `ccswitch self-update` installs the latest release in place once its checksums and build provenance check out, and the commands you run by hand tell you, at most once a day, when a newer release is out.
 
 ## How it works
 
@@ -159,6 +159,16 @@ and the `monitor` daemon's output only reaches its log file.
 A monitor daemon that is already running keeps running the binary it was started from, so after an
 update `self-update` names its process: stop it, and the next `ccswitch monitor --ensure-daemon`
 starts the new version.
+
+From `0.11.0` on, `ccswitch self-update` verifies the release it installs. It checks the archive's
+SHA-256 against the release's `checksums.txt` and the digest GitHub reports, and then has
+`gh attestation verify` prove its build provenance: from the release's `attestation.jsonl` with no
+token, or through the API when `gh` holds one. `CCSWITCH_ATTESTATION` sets what happens when `gh`
+cannot verify the archive: `auto`, the default, warns and relies on the digests alone when `gh` is
+missing or older than `2.51.0`, `require` refuses, and `skip` never verifies. A release from `0.11.0`
+on whose `attestation.jsonl` cannot be downloaded is refused when `gh` holds no token, in `auto` too.
+An archive `gh` does not verify is never installed, and every refusal leaves the running binary
+untouched.
 
 ### macOS notes
 

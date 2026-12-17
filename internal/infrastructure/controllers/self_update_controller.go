@@ -20,7 +20,9 @@ func newSelfUpdateCommand(cfg *entities.Config, updates domain.SelfUpdateReposit
 		Use:   selfUpdateCommandName,
 		Short: "Update ccswitch to the latest release",
 		Long: "Download the latest ccswitch release from GitHub and install it in place of the " +
-			"running binary, after asking for confirmation.\n\n" +
+			"running binary, after asking for confirmation. It is installed only once the archive " +
+			"matches the release's checksums and gh attestation verify proves its build provenance; " +
+			"CCSWITCH_ATTESTATION (auto, require or skip) sets what happens when gh cannot verify it.\n\n" +
 			"A monitor daemon that is already running goes on running the binary it was started " +
 			"from, so it has to be restarted to pick the update up; ccswitch says so when it finds one.",
 		Args: cobra.NoArgs,
