@@ -53,7 +53,8 @@ Clean Architecture; the domain layer must never import infrastructure.
   `PSSessionsRepository` reading the macOS process table, `ToolhelpSessionsRepository` walking a
   Windows ToolHelp32 snapshot — each told which CLI to look for), and
   `CliforgeSelfUpdateRepository`, which checks for and installs GitHub releases through the shared
-  [cliforge](https://github.com/rios0rios0/cliforge) library.
+  [cliforge](https://github.com/rios0rios0/cliforge) library, verifying each release's checksums
+  and build provenance before installing it (`selfUpdateAttestation`, `CCSWITCH_ATTESTATION`).
 - `internal/infrastructure/controllers` — cobra wiring (`NewRootCommand`), including the root's
   `--verbose`/`--version`/`--provider` flags, the passive update check its `PersistentPreRun` runs,
   the per-provider pools `newDeps` builds, and `provider_selection.go`, which resolves which

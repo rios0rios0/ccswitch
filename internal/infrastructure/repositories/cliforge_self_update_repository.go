@@ -34,7 +34,7 @@ type CliforgeSelfUpdateRepository struct {
 // version.
 func NewCliforgeSelfUpdateRepository(owner, repo, binaryName, version string) *CliforgeSelfUpdateRepository {
 	return NewCliforgeSelfUpdateRepositoryWithUpdater(
-		selfupdate.NewCommand(owner, repo, binaryName, version),
+		selfupdate.NewCommand(owner, repo, binaryName, version).WithAttestation(selfUpdateAttestation()),
 		runningExecutable,
 	)
 }
