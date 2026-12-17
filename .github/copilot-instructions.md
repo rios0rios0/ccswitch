@@ -38,7 +38,8 @@ Clean Architecture with a strict domain / infrastructure split:
   `codex.exe`),
   `CliforgeSelfUpdateRepository` (checks for and installs GitHub releases through the shared
   `cliforge` library, verifying each release's checksums and build provenance before installing
-  it: `selfUpdateAttestation`, `CCSWITCH_ATTESTATION`).
+  it: `selfUpdateAttestation`, `CCSWITCH_ATTESTATION`; `install.sh` verifies the same way, its
+  `SIGNER_WORKFLOW` and `BUNDLED_SINCE` held to `selfUpdateAttestation` by a test).
 - `internal/infrastructure/controllers` — cobra wiring (`NewRootCommand`), including the root's
   `--verbose`/`--version`/`--provider` flags, the passive update check its `PersistentPreRun` runs,
   the per-provider pools `newDeps` builds, and the resolution of the provider an email names

@@ -138,7 +138,15 @@ make install    # builds and copies the binary to ~/.local/bin/ccswitch
 
 Download pre-built binaries from the [releases page](https://github.com/rios0rios0/ccswitch/releases). On Windows, run the installer from Git Bash, MSYS2 or Cygwin (it needs `unzip`), or download the `.zip` and put `ccswitch.exe` somewhere on your `PATH`.
 
-The installer takes `--version <version>` to pin a release, `--install-dir <dir>` for somewhere other than `~/.local/bin`, `--force` to reinstall, and `--dry-run` to see what it would do.
+The installer takes `--version <version>` to pin a release, `--install-dir <dir>` for somewhere other than `~/.local/bin`, `--force` to reinstall, `--dry-run` to see what it would do, and `--attestation <mode>` to set how strictly it checks the build provenance.
+
+The script finds the latest release on github.com instead of the GitHub API, so it needs no token, and it installs the archive only when its SHA-256 matches the `checksums.txt` published with the release. From `0.11.0` on, every release archive also carries a GitHub artifact attestation, signed by the shared Go binary workflow of [rios0rios0/pipelines](https://github.com/rios0rios0/pipelines) that built it, and the release publishes it as `attestation.jsonl`. When the [GitHub CLI](https://cli.github.com/) (`2.51.0` or later) is installed, the script runs `gh attestation verify` on the archive with that file, after the checksum, with no token and no request to the GitHub API, and installs nothing unless it proves that this workflow built the archive from `rios0rios0/ccswitch` on a GitHub-hosted runner. With such a `gh`, the script refuses a release from `0.11.0` on whose `attestation.jsonl` cannot be downloaded, in every mode but `skip`, unless `gh` holds a token for github.com (`gh auth login` or `GH_TOKEN`) to fetch the attestation from the API instead.
+
+`--attestation` (or `CCSWITCH_ATTESTATION`) sets what happens when the script cannot verify the archive:
+
+- `auto` (the default) warns and relies on the checksum alone when `gh` is missing or older than `2.51.0`, and for a release older than `0.11.0` named with `--version`, which carries no attestation. The latest release is never exempted for its age; without a token, though, one older than `0.11.0` is installed on its checksum alone, which `require` refuses.
+- `require` fails in each of those cases instead, before downloading the archive.
+- `skip` never verifies the attestation.
 
 ### Updating
 
