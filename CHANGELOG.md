@@ -22,6 +22,12 @@ Exceptions are acceptable depending on the circumstances (critical bug fixes tha
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-30
+
+### Changed
+
+- changed the Go module `github.com/rios0rios0/cliforge` from `v0.6.0` to `v0.7.0`
+
 ## [0.12.0] - 2026-12-23
 
 ### Added
