@@ -314,6 +314,7 @@ never handed over to automatically; when only those remain, pick one with `ccswi
 | `--prefer-primary` | `true`                              | Always run on the highest-priority account with capacity, returning to the primary as soon as its limits reset — except while an account picked with `use` or `rotate` is [pinned](#manual-switches). |
 | `--store`        | `~/.local/state/ccswitch/store.json`  | Path to the account store.                             |
 | `--credentials`  | `~/.claude/.credentials.json`         | Path to Claude Code's credentials file. Ignored on macOS, where the login keychain is used instead. |
+| `--claude-json`  | `~/.claude.json`                      | Path to Claude Code's state file, whose `oauthAccount` identifies the logged-in account. |
 | `-v`, `--verbose` | `false`                              | Enable debug logging. A daemon started by `monitor --ensure-daemon -v` logs at debug level too. `DEBUG=true` in the environment does the same. |
 | `-p`, `--provider` |                                     | Which provider's accounts a command acts on: `claude` or `codex`. An enrolled email is found under its provider on its own; `enroll`, `rotate`, `ensure` and `capacity` act on Claude's unless it is given; `list`, `status` and `unpin` cover every provider unless it is given. See [Codex](#codex). |
 | `--codex-home`   | `~/.codex`                            | Codex's home directory, whose `auth.json` holds the Codex sign-in. `CODEX_HOME` sets it as it does for Codex. |
